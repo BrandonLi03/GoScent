@@ -49,10 +49,10 @@ class MQTTService {
       await client.connect();
 
       if (client.connectionStatus!.state == MqttConnectionState.connected) {
-        print('✅ CONNECTED SUCCESSFULLY!');
+        print('CONNECTED SUCCESSFULLY!');
         print('Connection status: ${client.connectionStatus}');
       } else {
-        print('❌ Connection failed');
+        print('Connection failed');
         print('Status: ${client.connectionStatus}');
         print('Return code: ${client.connectionStatus!.returnCode}');
         client.disconnect();
@@ -66,23 +66,23 @@ class MQTTService {
         final message =
             MqttPublishPayload.bytesToStringAsString(recMess.payload.message);
 
-        print("📩 Received on topic: ${event[0].topic}");
+        print("Received on topic: ${event[0].topic}");
         print("Message: $message");
       });
 
       client.onDisconnected = () {
-        print('⚠️ Disconnected from broker');
+        print('Disconnected from broker');
       };
 
       client.onConnected = () {
-        print('🎉 OnConnected callback');
+        print('OnConnected callback');
       };
     } on NoConnectionException catch (e) {
-      print('❌ NoConnectionException: $e');
+      print('NoConnectionException: $e');
       print(
           '⚠️ Kemungkinan: Username/Password salah atau server reject koneksi');
     } catch (e) {
-      print('❌ MQTT Connection Error: $e');
+      print('MQTT Connection Error: $e');
       client.disconnect();
       rethrow;
     }
@@ -93,19 +93,10 @@ class MQTTService {
       final builder = MqttClientPayloadBuilder();
       builder.addString(message);
       client.publishMessage(topic, MqttQos.atLeastOnce, builder.payload!);
-      print('📤 Published to $topic: $message');
+      print('Published to $topic: $message');
     } else {
-      print('❌ Cannot publish - not connected');
+      print('Cannot publish - not connected');
       print('Current status: ${client.connectionStatus}');
-    }
-  }
-
-  void subscribe(String topic) {
-    if (client.connectionStatus?.state == MqttConnectionState.connected) {
-      client.subscribe(topic, MqttQos.atLeastOnce);
-      print('✅ Subscribed to $topic');
-    } else {
-      print('❌ Cannot subscribe - not connected');
     }
   }
 

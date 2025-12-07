@@ -12,35 +12,54 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final mqtt = MQTTService();
+  String currentMode = "Auto";
+  int selectedMinutes = 1; // default 1 menit
+
+  @override
   void initState() {
     super.initState();
     mqtt.connect();
   }
 
   void modeChange() {
-    // publish mode Auto to Manual
-
+    if (currentMode == "Auto") {
+      setState(() => currentMode = "Manual");
+      mqtt.publish("GoScent/mode", "Manual");
+    } else {
+      setState(() => currentMode = "Auto");
+      mqtt.publish("GoScent/mode", "Auto");
+    }
   }
 
   void sprayNowPressed() {
-    // publish spray now command
-    mqtt.publish("test/topic", "data dari aplikasi");
+    mqtt.publish("GoScent/spray", "Spray");
   }
 
-  void moveLeft() {
-    // publish move left command
+  void sendMovement(String direction) {
+    mqtt.publish("GoScent/direction", direction);
   }
 
-  void moveRight() {
-    // publish move right command
+  void stopMovement() {
+    mqtt.publish("GoScent/direction", "Stop");
   }
 
-  void moveUp() {
-    // publish move up command
+  void sendTimerToMQTT(int minutes) {
+    int seconds = minutes * 60;
+    mqtt.publish("GoScent/timer", seconds.toString());
+    print("Timer sent: $seconds seconds");
   }
 
-  void moveDown() {
-    // publish move down command
+  Widget movementButton(IconData icon, String direction) {
+    return GestureDetector(
+      onTapDown: (_) => sendMovement(direction),
+      onTapUp: (_) => stopMovement(),
+      onTapCancel: () => stopMovement(),
+      child: Icon(
+        icon,
+        size: 60,
+        color: AppColorStyles.colorScheme.primary,
+      ),
+    );
   }
 
   @override
@@ -52,32 +71,46 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              SizedBox(height: 100),
-              Text(
-                'GoScent',
-                style: AppTextStyles.Title1,
-              ),
-              Text(
-                'Roaming Air Refreshener Robot',
-                style: AppTextStyles.Text1,
-              ),
+              const SizedBox(height: 100),
+              Text('GoScent', style: AppTextStyles.Title1),
+              Text('Roaming Air Refreshener Robot', style: AppTextStyles.Text1),
               const SizedBox(height: 20),
-              Container(
-                height: 65,
+              SizedBox(
                 width: 350,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: AppColorStyles.colorScheme.tertiary,
-                    width: 1.2,
-                  ),
-                ),
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Auto Spray Timer',
-                  style: AppTextStyles.Text2,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text("Spray Timer", style: AppTextStyles.Title1),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppColorStyles.colorScheme.tertiary,
+                          width: 1.2,
+                        ),
+                      ),
+                      child: DropdownButton<int>(
+                        value: selectedMinutes,
+                        underline: const SizedBox(),
+                        items: const [
+                          DropdownMenuItem(value: 1, child: Text("1 min")),
+                          DropdownMenuItem(value: 2, child: Text("2 min")),
+                          DropdownMenuItem(value: 5, child: Text("5 min")),
+                          DropdownMenuItem(value: 10, child: Text("10 min")),
+                          DropdownMenuItem(value: 20, child: Text("20 min")),
+                          DropdownMenuItem(value: 30, child: Text("30 min")),
+                        ],
+                        onChanged: (value) {
+                          setState(() {
+                            selectedMinutes = value!;
+                          });
+                          sendTimerToMQTT(value!); // kirim ke MQTT
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 20),
@@ -86,10 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Mode',
-                      style: AppTextStyles.Title1,
-                    ),
+                    Text('Mode', style: AppTextStyles.Title1),
                     ElevatedButton(
                       onPressed: modeChange,
                       style: ElevatedButton.styleFrom(
@@ -104,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         shadowColor: Colors.transparent,
                       ),
                       child: Text(
-                        'Auto',
+                        currentMode,
                         style: AppTextStyles.TextButton1,
                       ),
                     ),
@@ -128,58 +158,31 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    IconButton(
-                        onPressed: moveUp,
-                        icon: Icon(
-                          Icons.arrow_circle_up_sharp,
-                          size: 60,
-                          color: AppColorStyles.colorScheme.primary,
-                        )),
+                    movementButton(Icons.arrow_circle_up_sharp, "Forward"),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        IconButton(
-                            onPressed: moveLeft,
-                            icon: Icon(
-                              Icons.arrow_circle_left_sharp,
-                              size: 60,
-                              color: AppColorStyles.colorScheme.primary,
-                            )),
-                        IconButton(
-                            onPressed: moveRight,
-                            icon: Icon(
-                              Icons.arrow_circle_right_sharp,
-                              size: 60,
-                              color: AppColorStyles.colorScheme.primary,
-                            )),
+                        movementButton(Icons.arrow_circle_left_sharp, "Left"),
+                        movementButton(Icons.arrow_circle_right_sharp, "Right"),
                       ],
                     ),
-                    IconButton(
-                        onPressed: moveDown,
-                        icon: Icon(
-                          Icons.arrow_circle_down_sharp,
-                          size: 60,
-                          color: AppColorStyles.colorScheme.primary,
-                        )),
+                    // movementButton(Icons.arrow_circle_down_sharp, "Backward"),
                   ],
                 ),
               ),
               const SizedBox(height: 30),
               ElevatedButton(
-                  onPressed: sprayNowPressed,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColorStyles.colorScheme.primary,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 130, vertical: 15),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+                onPressed: sprayNowPressed,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColorStyles.colorScheme.primary,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 130, vertical: 15),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Text(
-                    'Spray Now',
-                    style: AppTextStyles.TextButton2,
-                  ))
+                ),
+                child: Text('Spray Now', style: AppTextStyles.TextButton2),
+              ),
             ],
           ),
         ),
